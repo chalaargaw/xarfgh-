@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="om">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Geejjiba Amboo - Gabaasa Guyyaa Guyyaa</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; margin: 0; padding: 15px; background: #f4f6f8; }
+    .box { background: #fff; padding: 15px; border: 1px solid #ccc; border-radius: 5px; margin-bottom: 20px; font-size: 13px; }
+    .box table { font-size: 12px; }
+    #mainApp { width: 100%; max-width: 1440px; margin: 0 auto; }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #00b050;
+      padding-bottom: 6px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .header-bar h3 {
+      margin: 0;
+      padding-left: 12px;
+      border-left: 5px solid #00b050;
+      color: #006622;
+      font-size: clamp(20px, 3vw, 26px);
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+    .header-credit {
+      font-size: 11px;
+      color: #444;
+      background: #e9ecef;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #ced4da;
+    }
+    h3.sub-title { margin-top: 0; color: #006622; border-bottom: 2px solid #00b050; padding-bottom: 5px; }
+    .grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; min-width: 0; }
+    .search-field { max-width: 420px; margin: 0 0 12px; }
+    label { font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 8px; border: 1px solid #666; border-radius: 4px; font-size: 14px; }
+    .btn-add { background: #00b050; color: #000; font-weight: bold; padding: 10px 20px; border: 1px solid #000; border-radius: 4px; cursor: pointer; font-size: 15px; }
+    .btn-del { background: #dc3545; color: #fff; border: none; padding: 5px 9px; border-radius: 3px; cursor: pointer; font-weight: bold; }
+    table { width: 100%; border-collapse: collapse; background: #fff; margin-bottom: 20px; font-size: 12px; }
+    th, td { border: 1px solid #000; padding: 6px; }
+    th { background: #00b050; color: #000; text-align: center; }
+    .right { text-align: right; }
+    .center { text-align: center; }
+    .total { background: #e8f5e9; font-weight: bold; font-size: 15px; }
+    .table-wrap, #cuunfaaBox { overflow-x: auto; }
+    .table-wrap > table { min-width: 640px; }
+    #cuunfaaBox table { min-width: 420px; }
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: none;
+      place-items: center;
+      background: rgba(0, 0, 0, 0.75);
+    }
+    #lockScreen.open { display: grid; }
+    #lockCard {
+      width: min(340px, calc(100% - 32px));
+      box-sizing: border-box;
+      padding: 24px;
+      border: 2px solid #00b050;
+      border-radius: 8px;
+      background: #fff;
+      text-align: center;
+    }
+    #lockCard h3 { margin-top: 0; color: #006622; }
+    #lockPassword { width: 100%; box-sizing: border-box; margin: 12px 0; }
+    #lockError { min-height: 18px; color: #dc3545; font-size: 13px; }
+    .password-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .password-actions button {
+      border: 0;
+      background: transparent;
+      color: #006622;
+      cursor: pointer;
+      font-size: 13px;
+      text-decoration: underline;
+    }
+    .auth-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn-logout {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      body { padding: 8px; }
+      .box { padding: 12px; margin-bottom: 12px; }
+      .header-bar { align-items: flex-start; }
+      .header-bar h3 { font-size: 20px; }
+      .header-bar > div { width: 100%; justify-content: space-between; }
+      .header-credit { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .grid { grid-template-columns: 1fr; gap: 8px; }
+      .btn-add { width: 100%; }
+      th, td { padding: 6px; }
+      #lockCard { padding: 18px; }
+      .password-actions { flex-wrap: wrap; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
+    <div id="lockCard">
+      <h3 id="lockTitle">Seeni</h3>
+      <p id="lockDescription">Seenuuf jecha darbii galchi.</p>
+      <input type="password" id="lockPassword" placeholder="Jecha darbii" autocomplete="current-password">
+      <div id="lockError"></div>
+      <button type="button" id="lockButton" class="btn-add">Seeni (Login)</button>
+      <div class="password-actions">
+        <button type="button" id="forgotPassword">Forgot Password?</button>
+        <button type="button" id="changePassword">Change Password</button>
+      </div>
+    </div>
+  </div>
+  <div id="mainApp" style="display: none;">
+    <div class="box">
+      <div class="header-bar">
+        <h3>Raawwii Guyyaa Guyyaa Ogeessota Konkolaataa</h3>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <div class="header-credit">
+            Qopheessaa: Engineer Chala Argaw | Email: chalaargaw@gmail.com
+          </div>
+          <button type="button" id="logoutButton" class="btn-logout">Logout</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="guyyaa">Guyyaa</label>
+          <input type="text" id="guyyaa" placeholder="15/03/2019">
+        </div>
+        <div class="field">
+          <label for="raawwii">Raawwii</label>
+          <select id="raawwii">
+            <option value="">Filadhu...</option>
+            <option value="Simannaa">Simannaa</option>
+            <option value="Tilmaamaa fi Jijjiirraa Maqaa">Tilmaamaa fi Jijjiirraa Maqaa</option>
+            <option value="Gaggeessaa Faayilaa">Gaggeessaa Faayilaa</option>
+            <option value="Gabatee Haaraa">Gabatee Haaraa</option>
+            <option value="Boolloo">Boolloo</option>
+            <option value="Libree Badeef">Libree Badeef</option>
+            <option value="Gabatee Badeef">Gabatee Badeef</option>
+            <option value="Dhaabbilee Suphaaf">Dhaabbilee Suphaaf</option>
+            <option value="Dhaabbilee Qulqullina Qaama Konkolaataaf">Dhaabbilee Qulqullina Qaama Konkolaataaf</option>
+            <option value="Oppireetaraaf">Oppireetaraaf</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="gabatee">Gabatee</label>
+          <input type="text" id="gabatee" placeholder="OR-03-65130">
+        </div>
+        <div class="field">
+          <label for="qarshii">Qarshii</label>
+          <input type="number" id="qarshii" min="0" step="0.01" placeholder="1800">
+        </div>
+        <div class="field">
+          <label>Ogeessa Raawwatee</label>
+          <input type="text" id="ogeessa" placeholder="Caalaa">
+        </div>
+        <div class="field">
+          <label for="torbee">Maqaa Torbee</label>
+          <select id="torbee">
+            <option value="">Filadhu...</option>
+            <option value="Wixata">Wixata</option>
+            <option value="Kibxata">Kibxata</option>
+            <option value="Roobii">Roobii</option>
+            <option value="Kamisa">Kamisa</option>
+            <option value="Jimaata">Jimaata</option>
+            <option value="Sanbata">Sanbata</option>
+            <option value="Dilbata">Dilbata</option>
+          </select>
+        </div>
+      </div>
+      <button type="button" id="btnDabali" class="btn-add">+ Gabateetti Dabali &amp; Save</button>
+    </div>
+
+    <div class="field search-field">
+      <label for="searchGabatee">Gabatee barbaadi</label>
+      <input type="search" id="searchGabatee" placeholder="Lakkoofsa gabatee barreessi...">
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>lakk</th>
+            <th>Guyyaa</th>
+            <th>Raawwii</th>
+            <th>Gabatee</th>
+            <th>Qarshii</th>
+            <th>Ogeessa Raawwatee</th>
+            <th>Maqaa Torbee</th>
+            <th>Haala / Gocha</th>
+          </tr>
+        </thead>
+        <tbody id="body1"></tbody>
+        <tfoot>
+          <tr class="total">
+            <td colspan="4" class="right">Ida'ama Waliigalaa:</td>
+            <td id="waliiGalaa" class="right">0</td>
+            <td colspan="3"></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    <div class="box" id="cuunfaaBox" style="max-width: 700px; border: 2px solid #00b050;">
+      <h3 class="sub-title">Cuunfaa Ida'ama Waliigalaa (Gosa Raawwiitiin)</h3>
+      <table style="margin-bottom: 0;">
+        <thead>
+          <tr>
+            <th>lakk</th>
+            <th>Gosa Raawwii</th>
+            <th>Baay'ina Hojii</th>
+            <th>Ida'ama Qarshii</th>
+          </tr>
+        </thead>
+        <tbody id="body2"></tbody>
+        <tfoot>
+          <tr class="total">
+            <td colspan="2" class="right">Ida'ama Cuunfaa Waliigalaa:</td>
+            <td id="cuunfaaCount" class="center">0</td>
+            <td id="cuunfaaMoney" class="right">0</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    var STORAGE_KEY = "amboo_data_1";
+    var PASSWORD_KEY = "amboo_password";
+    var LOGIN_SESSION_KEY = "amboo_logged_in";
+    var DEFAULT_PASSWORD = "1234";
+    var INACTIVITY_MS = 60000;
+    var list = [];
+    var inactivityTimer = null;
+    var lockScreen = document.getElementById("lockScreen");
+    var lockPassword = document.getElementById("lockPassword");
+    var lockError = document.getElementById("lockError");
+    var mainApp = document.getElementById("mainApp");
+    var lockTitle = document.getElementById("lockTitle");
+    var lockDescription = document.getElementById("lockDescription");
+    var lockButton = document.getElementById("lockButton");
+
+    function argadhuPassword() {
+      try {
+        return localStorage.getItem(PASSWORD_KEY) || DEFAULT_PASSWORD;
+      } catch (e) {
+        return DEFAULT_PASSWORD;
+      }
+    }
+
+    try {
+      var saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) list = JSON.parse(saved);
+    } catch (e) {
+      list = [];
+    }
+
+    function escapeHtml(value) {
+      var div = document.createElement("div");
+      div.textContent = value == null ? "" : String(value);
+      return div.innerHTML;
+    }
+
+    function olkaai() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      } catch (e) {}
+    }
+
+    function dabali() {
+      var guyyaa = document.getElementById("guyyaa").value.trim();
+      var raawwii = document.getElementById("raawwii").value;
+      var gabatee = document.getElementById("gabatee").value.trim();
+      var qarshii = parseFloat(document.getElementById("qarshii").value);
+      var ogeessa = document.getElementById("ogeessa").value.trim();
+      var torbee = document.getElementById("torbee").value;
+
+      if (!guyyaa || !raawwii || !gabatee || !torbee) {
+        alert("Maaloo Guyyaa, Raawwii, Gabatee fi Maqaa Torbee guuti!");
+        return;
+      }
+      if (!Number.isFinite(qarshii) || qarshii < 0) {
+        alert("Maaloo qarshii sirrii galchi!");
+        return;
+      }
+
+      list.push({
+        id: Date.now(),
+        guyyaa: guyyaa,
+        raawwii: raawwii,
+        gabatee: gabatee,
+        qarshii: qarshii,
+        ogeessa: ogeessa,
+        torbee: torbee
+      });
+
+      olkaai();
+      agarsiisi();
+      document.getElementById("raawwii").value = "";
+      document.getElementById("gabatee").value = "";
+      document.getElementById("qarshii").value = "";
+      document.getElementById("ogeessa").value = "";
+      document.getElementById("torbee").value = "";
+      document.getElementById("cuunfaaBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function haqi(id) {
+      var password = prompt("Haqsuuf jecha darbii bulchiinsa olaanaa galchi:");
+      if (password !== argadhuPassword()) {
+        if (password !== null) {
+          alert("Jecha darbii bulchiinsa olaanaa dogoggoraa dha!");
+        }
+        return;
+      }
+
+      if (confirm("Dhuguma sarara kana haquu barbaaddaa?")) {
+        list = list.filter(function(item) { return item.id !== id; });
+        olkaai();
+        agarsiisi();
+      }
+    }
+
+    function agarsiisi() {
+      var body1 = document.getElementById("body1");
+      var body2 = document.getElementById("body2");
+      var waliiGalaa = 0;
+      var summary = {};
+      var searchTerm = document.getElementById("searchGabatee").value.trim().toLowerCase();
+      var filteredList = list.filter(function(item) {
+        return String(item.gabatee || "").toLowerCase().includes(searchTerm);
+      });
+
+      body1.innerHTML = "";
+      filteredList.forEach(function(item, index) {
+        var qarshii = Number(item.qarshii) || 0;
+        waliiGalaa += qarshii;
+        if (!summary[item.raawwii]) summary[item.raawwii] = { count: 0, money: 0 };
+        summary[item.raawwii].count++;
+        summary[item.raawwii].money += qarshii;
+
+        var row = document.createElement("tr");
+        row.innerHTML =
+          "<td class=\"center\">" + (index + 1) + "</td>" +
+          "<td>" + escapeHtml(item.guyyaa) + "</td>" +
+          "<td>" + escapeHtml(item.raawwii) + "</td>" +
+          "<td>" + escapeHtml(item.gabatee) + "</td>" +
+          "<td class=\"right\">" + qarshii.toLocaleString() + "</td>" +
+          "<td>" + escapeHtml(item.ogeessa) + "</td>" +
+          "<td>" + escapeHtml(item.torbee) + "</td>" +
+          "<td class=\"center\"><button type=\"button\" class=\"btn-del\" data-id=\"" + item.id + "\">Haquu</button></td>";
+        body1.appendChild(row);
+      });
+
+      body1.querySelectorAll(".btn-del").forEach(function(button) {
+        button.addEventListener("click", function() {
+          haqi(Number(button.dataset.id));
+        });
+      });
+
+      body2.innerHTML = "";
+      var summaryCount = 0;
+      var summaryMoney = 0;
+      var number = 1;
+      Object.keys(summary).forEach(function(name) {
+        summaryCount += summary[name].count;
+        summaryMoney += summary[name].money;
+        var row = document.createElement("tr");
+        row.innerHTML =
+          "<td class=\"center\">" + number++ + "</td>" +
+          "<td>" + escapeHtml(name) + "</td>" +
+          "<td class=\"center\">" + summary[name].count + "</td>" +
+          "<td class=\"right\">" + summary[name].money.toLocaleString() + "</td>";
+        body2.appendChild(row);
+      });
+
+      document.getElementById("waliiGalaa").textContent = waliiGalaa.toLocaleString();
+      document.getElementById("cuunfaaCount").textContent = summaryCount;
+      document.getElementById("cuunfaaMoney").textContent = summaryMoney.toLocaleString();
+    }
+
+    function cufiYerooDubbisa() {
+      lockError.textContent = "";
+      lockPassword.value = "";
+      lockTitle.textContent = "Fuulni cufameera";
+      lockDescription.textContent = "Itti fufuu barbaadde jecha darbii galchi.";
+      lockButton.textContent = "Bani";
+      lockScreen.classList.add("open");
+      lockPassword.focus();
+    }
+
+    function loginScreen() {
+      clearTimeout(inactivityTimer);
+      try { sessionStorage.removeItem(LOGIN_SESSION_KEY); } catch (e) {}
+      mainApp.style.display = "none";
+      lockError.textContent = "";
+      lockPassword.value = "";
+      lockTitle.textContent = "Login";
+      lockDescription.textContent = "Seenuuf jecha darbii galchi.";
+      lockButton.textContent = "Seeni (Login)";
+      lockScreen.classList.add("open");
+      lockPassword.focus();
+    }
+
+    function logout() {
+      if (!confirm("Dhugumaan logout gochuu barbaaddaa?")) return;
+      loginScreen();
+    }
+
+    function deebisiTimer() {
+      if (lockScreen.classList.contains("open")) return;
+      clearTimeout(inactivityTimer);
+      inactivityTimer = setTimeout(cufiYerooDubbisa, INACTIVITY_MS);
+    }
+
+    function baniFuula() {
+      if (lockPassword.value === argadhuPassword()) {
+        lockPassword.value = "";
+        lockError.textContent = "";
+        lockScreen.classList.remove("open");
+        mainApp.style.display = "block";
+        try { sessionStorage.setItem(LOGIN_SESSION_KEY, "true"); } catch (e) {}
+        deebisiTimer();
+      } else {
+        lockError.textContent = "Jecha darbii dogoggoraa dha!";
+        lockPassword.select();
+      }
+    }
+
+    function changePassword() {
+      var current = prompt("Jecha darbii ammaa galchi:");
+      if (current === null) return;
+      if (current !== argadhuPassword()) {
+        alert("Jecha darbii ammaa dogoggoraa dha!");
+        return;
+      }
+
+      var newPassword = prompt("Jecha darbii haaraa galchi:");
+      if (newPassword === null) return;
+      newPassword = newPassword.trim();
+      if (newPassword.length < 4) {
+        alert("Jecha darbii yoo xiqqaate arfii qabaachuu qaba!");
+        return;
+      }
+
+      var confirmPassword = prompt("Jecha darbii haaraa irra deebi'ii galchi:");
+      if (confirmPassword !== newPassword) {
+        alert("Jecha darbii haaraa lama wal hin fakkaanne!");
+        return;
+      }
+
+      try {
+        localStorage.setItem(PASSWORD_KEY, newPassword);
+        alert("Jecha darbii jijjiirameera!");
+      } catch (e) {
+        alert("Jecha darbii olkaa’uu hin dandeenye!");
+      }
+    }
+
+    function forgotPassword() {
+      if (!confirm("Jecha darbii kana gara jecha darbii jalqabaa (1234) deebisuu barbaaddaa?")) return;
+      try {
+        localStorage.removeItem(PASSWORD_KEY);
+        lockPassword.value = "";
+        lockError.textContent = "Jecha darbii gara 1234 deebifameera.";
+      } catch (e) {
+        alert("Jecha darbii deebisuu hin dandeenye!");
+      }
+    }
+
+    document.getElementById("btnDabali").addEventListener("click", dabali);
+    document.getElementById("searchGabatee").addEventListener("input", agarsiisi);
+    document.getElementById("lockButton").addEventListener("click", baniFuula);
+    document.getElementById("changePassword").addEventListener("click", changePassword);
+    document.getElementById("forgotPassword").addEventListener("click", forgotPassword);
+    document.getElementById("logoutButton").addEventListener("click", logout);
+    lockPassword.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") baniFuula();
+    });
+    ["mousemove", "mousedown", "keydown", "touchstart", "scroll"].forEach(function(eventName) {
+      document.addEventListener(eventName, deebisiTimer, true);
+    });
+    agarsiisi();
+    var loggedIn = false;
+    try { loggedIn = sessionStorage.getItem(LOGIN_SESSION_KEY) === "true"; } catch (e) {}
+    if (loggedIn) {
+      mainApp.style.display = "block";
+      deebisiTimer();
+    } else {
+      loginScreen();
+    }
+  </script>
+</body>
+</html>
